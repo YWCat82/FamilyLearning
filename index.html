@@ -45,6 +45,30 @@
   }
   .star-bar span { background:#f3efff; padding:8px 18px; border-radius:999px; }
 
+  /* life skills */
+  .life-grid { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin:10px 0 18px; }
+  .life-cat-header {
+    font-size:1.25rem; font-weight:800; color:#4a3f8f; margin:18px 0 10px;
+    background:#f3efff; border-radius:999px; padding:8px 22px; display:inline-block;
+  }
+  .life-card {
+    width:170px; padding:20px 10px 16px; border-radius:26px;
+    background:#f3efff; box-shadow:0 6px 0 #cfc6f0;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    transition:transform .12s;
+  }
+  .life-card:active { transform:translateY(4px); }
+  .life-card .le { font-size:3.4rem; line-height:1; }
+  .life-card .lt { font-size:1.15rem; font-weight:800; color:#4a3f8f; line-height:1.3; }
+  .life-card .lz { font-size:1rem; font-weight:600; color:#7a76a0; }
+  .life-card .ldone { font-size:.9rem; color:#2bc4b2; font-weight:700; min-height:1.2em; }
+  .life-en { font-size:1.7rem; font-weight:800; color:#4a3f8f; margin:10px 0 4px; line-height:1.35; }
+  .life-zh { font-size:1.35rem; font-weight:600; color:#7a76a0; line-height:1.4; }
+  .life-nav { display:flex; justify-content:center; gap:20px; margin:18px 0 4px; }
+  .life-nav .round-btn { width:96px; height:96px; font-size:2.4rem; }
+  .video-wrap { margin:10px 0; }
+  .video-wrap iframe { width:100%; max-width:560px; aspect-ratio:16/9; border:none; border-radius:18px; }
+
   /* profile picker */
   .profile-grid { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
   .profile-card {
@@ -247,6 +271,7 @@
       <span id="todayBadge"></span>
     </div>
     <button class="big-btn" id="startBtn" onclick="startSession()"></button>
+    <button class="big-btn" id="lifeBtn" onclick="showLife()" style="background:linear-gradient(135deg,#2bc4b2,#5ecb8f);box-shadow:0 6px 0 #3a9e6e,0 10px 24px rgba(0,0,0,.25)"></button>
     <button class="big-btn purple" id="stickersBtn" onclick="showStickers()"></button>
     <button class="big-btn teal" id="parentBtn"></button>
     <div class="mic-warning" id="micWarnHome"></div>
@@ -279,6 +304,35 @@
     </div>
     <div class="feedback" id="feedback"></div>
     <div class="progress-dots" id="dots"></div>
+  </div>
+</div>
+
+<!-- LIFE SKILLS: topic list -->
+<div class="screen" id="scr-life">
+  <button class="back-btn" onclick="goHome()">🏠</button>
+  <div class="card">
+    <h1 id="lifeTitle"></h1>
+    <div class="subtitle" id="lifeSub"></div>
+    <div class="life-grid" id="lifeGrid"></div>
+  </div>
+</div>
+
+<!-- LIFE SKILLS: story player -->
+<div class="screen" id="scr-lifeplay">
+  <button class="back-btn" onclick="showLife()">◀</button>
+  <div class="card">
+    <h1 id="lifeTopicTitle" style="font-size:1.6rem"></h1>
+    <button class="small-btn" id="lifeVideoBtn" onclick="toggleLifeVideo()" style="display:none"></button>
+    <div class="video-wrap" id="lifeVideoWrap" style="display:none"></div>
+    <div class="target-emoji" id="lifeEmoji"></div>
+    <div class="life-en" id="lifeEn"></div>
+    <div class="life-zh" id="lifeZh"></div>
+    <div class="life-nav">
+      <button class="round-btn btn-done" id="lifePrevBtn" onclick="lifeStep(-1)">◀</button>
+      <button class="round-btn btn-listen" onclick="lifeNarrate()">🔊</button>
+      <button class="round-btn btn-mic" id="lifeNextBtn" onclick="lifeStep(1)" style="animation:none">▶</button>
+    </div>
+    <div class="progress-dots" id="lifeDots"></div>
   </div>
 </div>
 
@@ -334,6 +388,10 @@
     <label data-i18n="pActs"></label>
     <div class="act-grid" id="actGrid"></div>
 
+    <label data-i18n="pLifeShow"></label>
+    <div class="coach-note" data-i18n="pLifeShowNote"></div>
+    <div class="act-grid" id="lifeShowGrid"></div>
+
     <label data-i18n="pLength"></label>
     <select id="setLength">
       <option value="6" data-i18n="pLen6"></option>
@@ -363,6 +421,10 @@
     <span id="coachStatus" style="font-weight:700"></span>
     <div id="coachResult"></div>
     <div class="coach-note" data-i18n="pKeyNote"></div>
+
+    <h2 data-i18n="pLife"></h2>
+    <div class="coach-note" data-i18n="pLifeNote"></div>
+    <div id="lifeVideoInputs"></div>
 
     <h2 data-i18n="pBackup"></h2>
     <div class="coach-note" data-i18n="pBackupNote"></div>
@@ -489,6 +551,18 @@ const I18N = {
     en:"• Speech recognition is never precise for kids with unclear speech — this app's rule is \"any attempt earns praise.\" The goal is a daily speaking habit, not scoring.<br>• Practicing at the same time daily works best, with a parent nearby saying the words together.<br>• The microphone needs browser permission — click \"Allow\" the first time.<br>• Records are stored in this computer's browser. Clearing browser data resets them; use \"Export log\" to back up.",
     zh:"• 語音辨識對發音不清楚的孩子本來就很難精準，這個 app 的原則是「只要開口就給鼓勵」，重點是每天開口的習慣，不是打分數。<br>• 建議每天同一時間練習，家長陪在旁邊一起唸效果最好。<br>• 麥克風需要瀏覽器允許權限，第一次使用請點「允許」。<br>• 紀錄存在這台電腦的瀏覽器裡；清除瀏覽資料會歸零，可先用「匯出紀錄」備份。"
   },
+  lifeBtn:    {en:"🌟 Life Skills", zh:"🌟 生活技能"},
+  lifeTitle:  {en:"🌟 Life Skills", zh:"🌟 生活技能"},
+  lifeSub:    {en:"Pick one — we go step by step!", zh:"選一個，一步一步跟著做！"},
+  lifeDoneTag:{en:"✓ done today", zh:"✓ 今天做過了"},
+  lifeWatch:  {en:"▶ Watch the video", zh:"▶ 看影片"},
+  lifeHide:   {en:"✕ Close video", zh:"✕ 關閉影片"},
+  pLifeShow:  {en:"Life skills topics for this child (check = show)", zh:"這個孩子看得到的生活技能主題（勾選＝顯示）"},
+  pLifeShowNote:{en:"Some topics (like \"My Period\") are off by default — turn them on only for the child who needs them.", zh:"部分主題（如「月經來的時候」）預設關閉，只為需要的孩子打開即可。"},
+  pLife:      {en:"🌟 Life skills videos (optional)", zh:"🌟 生活技能影片連結（選填）"},
+  pLifeNote:  {en:"Paste a YouTube link for any topic and a \"Watch the video\" button appears on that topic's page. Suggested searches: \"Brushy Brush Sesame Street\" (teeth), \"Pantosaurus NSPCC\" (body safety). Links sync via backup files.",
+               zh:"貼上 YouTube 連結後，該主題頁面會出現「看影片」按鈕。建議搜尋：刷牙可搜「Brushy Brush Sesame Street」、身體安全可搜「Pantosaurus NSPCC」（英國兒童保護協會的 PANTS 守則動畫）。連結會跟著備份檔同步。"},
+  actName_life:  {en:"Life skills", zh:"生活技能"},
   actName_say:   {en:"Say it", zh:"跟著唸"},
   actName_find:  {en:"Listen & tap", zh:"聽選"},
   actName_match: {en:"Picture match", zh:"配對"},
@@ -562,6 +636,156 @@ const SENTENCES = {
       {s:"My best friend is here.",e:"🧑‍🤝‍🧑"},{s:"We wash our hands first.",e:"🧼"},
       {s:"The train goes around the hill.",e:"🚂"},{s:"I found a green leaf.",e:"🍃"}]
 };
+/* ---- Life skills social stories ---- */
+const LIFE_CATS = [
+  {id:"care", e:"🧍", en:"Personal Care", zh:"自理"},
+  {id:"feelings", e:"💗", en:"My Body & Feelings", zh:"身體與心情"},
+  {id:"safety", e:"🚦", en:"Safety", zh:"安全"},
+  {id:"home", e:"🏠", en:"Helping at Home", zh:"幫忙做家事"},
+  {id:"social", e:"💬", en:"Being with People", zh:"和別人相處"}
+];
+const LIFE_TOPICS = [
+  {id:"teeth", cat:"care", e:"🪥", tEn:"Brushing My Teeth", tZh:"刷牙", steps:[
+    {e:"🪥", en:"I get my toothbrush and toothpaste.", zh:"我拿好牙刷和牙膏。"},
+    {e:"🫛", en:"I put a small pea of toothpaste on the brush.", zh:"擠一點點牙膏，像豆子那麼小。"},
+    {e:"😁", en:"I brush the front teeth. Round and round.", zh:"刷前面的牙齒，轉圈圈地刷。"},
+    {e:"👉", en:"I brush the left side, then the right side.", zh:"刷左邊，再刷右邊。"},
+    {e:"👄", en:"I brush the top teeth and the bottom teeth, inside too.", zh:"上面、下面、裡面都要刷到。"},
+    {e:"⏲️", en:"I brush for two whole minutes. I can count or hum a song.", zh:"要刷兩分鐘，可以數數或哼一首歌。"},
+    {e:"💦", en:"I spit in the sink and rinse with water.", zh:"吐在洗手台，用水漱漱口。"},
+    {e:"✨", en:"I rinse my brush. My smile is shiny!", zh:"把牙刷沖乾淨，我的笑容亮晶晶！"}
+  ]},
+  {id:"hands", cat:"care", e:"🧼", tEn:"Washing My Hands", tZh:"洗手", steps:[
+    {e:"💧", en:"I turn on the water and wet my hands.", zh:"打開水，把手弄濕。"},
+    {e:"🧼", en:"I put soap on my hands.", zh:"抹上肥皂。"},
+    {e:"🫧", en:"I rub, rub, rub — front, back, and between the fingers.", zh:"搓搓搓 — 手心、手背、手指縫都要搓。"},
+    {e:"🎵", en:"I sing the ABC song while I rub.", zh:"一邊搓一邊唱 ABC 歌。"},
+    {e:"💦", en:"I rinse all the bubbles away.", zh:"把泡泡全部沖掉。"},
+    {e:"🧻", en:"I dry my hands with a clean towel. All clean!", zh:"用乾淨的毛巾擦乾，好乾淨！"}
+  ]},
+  {id:"dress", cat:"care", e:"👕", tEn:"Getting Dressed", tZh:"穿衣服", steps:[
+    {e:"🩲", en:"Underwear first.", zh:"先穿內衣褲。"},
+    {e:"👕", en:"Then my shirt. Head first, then arms.", zh:"再穿上衣：先套頭，再伸手。"},
+    {e:"👖", en:"Then my pants. One leg, then the other leg.", zh:"再穿褲子：先一隻腳，再另一隻腳。"},
+    {e:"🧦", en:"Socks on my feet.", zh:"穿上襪子。"},
+    {e:"🪞", en:"I check in the mirror. I look great!", zh:"照照鏡子，我看起來真棒！"}
+  ]},
+  {id:"toilet", cat:"care", e:"🚽", tEn:"After the Toilet", tZh:"上完廁所", steps:[
+    {e:"🧻", en:"I wipe until clean.", zh:"擦乾淨。"},
+    {e:"👖", en:"I pull up my clothes before I open the door.", zh:"開門之前，先把衣服褲子穿好。"},
+    {e:"🚽", en:"I flush the toilet.", zh:"沖馬桶。"},
+    {e:"🧼", en:"I wash my hands with soap.", zh:"用肥皂洗手。"},
+    {e:"👍", en:"All done. Great job!", zh:"完成了，做得好！"}
+  ]},
+  {id:"body", cat:"feelings", e:"💗", tEn:"My Body Is Mine", tZh:"我的身體是我的", steps:[
+    {e:"🧍", en:"My body belongs to me. It is special.", zh:"我的身體是我自己的，它很特別。"},
+    {e:"🩱", en:"The parts covered by a swimsuit are private.", zh:"泳衣蓋住的地方，是隱私部位。"},
+    {e:"👕", en:"When I am with other people, I wear my clothes.", zh:"和別人在一起的時候，我要穿好衣服。"},
+    {e:"🚪", en:"I change clothes in my bedroom or the bathroom, with the door closed.", zh:"換衣服要在自己房間或浴室，把門關起來。"},
+    {e:"🛏️", en:"If I have no clothes on, I stay in my room or the bathroom. Not the living room. Not outside.", zh:"沒穿衣服的時候，只能待在房間或浴室。不可以在客廳，更不可以在外面。"},
+    {e:"🙅", en:"Private parts are private. If someone tries to touch them, I say NO, go away, and tell Mom.", zh:"隱私部位是隱私的。如果有人想碰，我要大聲說「不可以」，離開，然後告訴媽媽。"},
+    {e:"🗣️", en:"Secrets about my body are not OK. I can always tell Mom or a trusted grown-up.", zh:"關於身體的祕密是不可以的，我永遠可以告訴媽媽或信任的大人。"},
+    {e:"💗", en:"I respect my body and take good care of it.", zh:"我尊重我的身體，好好愛護它。"}
+  ]},
+  {id:"tidy", cat:"home", e:"🧸", tEn:"Tidy Up Time", tZh:"收拾整理", steps:[
+    {e:"👀", en:"I look around. What is on the floor?", zh:"看一看，地上有什麼東西？"},
+    {e:"🧸", en:"Toys go back in the toy box.", zh:"玩具放回玩具箱。"},
+    {e:"📚", en:"Books go back on the shelf.", zh:"書放回書架。"},
+    {e:"👕", en:"Clothes go in the basket.", zh:"衣服放進洗衣籃。"},
+    {e:"🌟", en:"My room looks great. I did it!", zh:"房間變得好整齊，我做到了！"}
+  ]},
+  {id:"shower", cat:"care", e:"🚿", tEn:"Taking a Shower", tZh:"洗澡", steps:[
+    {e:"💧", en:"I turn on the water and test it with my hand. Warm, not hot.", zh:"打開水，用手試試看：溫溫的，不燙。"},
+    {e:"🚿", en:"I wet my hair and my body.", zh:"把頭髮和身體弄濕。"},
+    {e:"🧴", en:"Shampoo in my hair. Rub, rub, rub.", zh:"洗髮精抹在頭髮上，搓搓搓。"},
+    {e:"🧼", en:"Soap on my body: arms, tummy, back, private parts, legs, and feet.", zh:"肥皂洗身體：手臂、肚子、背、隱私部位、腿和腳。"},
+    {e:"💦", en:"I rinse until all the bubbles are gone.", zh:"沖水，把泡泡全部沖掉。"},
+    {e:"🧖", en:"I dry myself with a towel, head to toe.", zh:"用毛巾從頭到腳擦乾。"},
+    {e:"👕", en:"I put on clean clothes in the bathroom.", zh:"在浴室裡穿好乾淨的衣服。"}
+  ]},
+  {id:"hair", cat:"care", e:"🪮", tEn:"Brushing My Hair", tZh:"梳頭髮", steps:[
+    {e:"🪮", en:"I hold my brush and start from the top.", zh:"拿好梳子，從頭頂開始梳。"},
+    {e:"💆", en:"Gently, gently. If there is a knot, I go slow.", zh:"輕輕地梳，遇到打結的地方要慢慢來。"},
+    {e:"🔁", en:"I brush every morning.", zh:"每天早上都要梳。"},
+    {e:"🪞", en:"I look in the mirror. So pretty!", zh:"照照鏡子，好漂亮！"}
+  ]},
+  {id:"sneeze", cat:"care", e:"🤧", tEn:"Coughs and Sneezes", tZh:"咳嗽和打噴嚏", steps:[
+    {e:"💪", en:"I cough and sneeze into my elbow, not my hands.", zh:"咳嗽和打噴嚏要用手肘遮住，不用手掌。"},
+    {e:"🧻", en:"For my nose, I use a tissue.", zh:"擤鼻涕要用衛生紙。"},
+    {e:"🗑️", en:"The used tissue goes in the trash.", zh:"用過的衛生紙丟進垃圾桶。"},
+    {e:"🧼", en:"Then I wash my hands.", zh:"然後去洗手。"}
+  ]},
+  {id:"period", cat:"care", defOff:true, e:"🩸", tEn:"My Period", tZh:"月經來的時候", steps:[
+    {e:"💗", en:"A period is normal and healthy. Many girls have it every month.", zh:"月經是正常又健康的，很多女生每個月都會有。"},
+    {e:"🧷", en:"I put a clean pad on my underwear.", zh:"在內褲上貼一片乾淨的衛生棉。"},
+    {e:"⏰", en:"When I go to the bathroom, I change to a new pad.", zh:"每次上廁所的時候，就換一片新的。"},
+    {e:"🧻", en:"I wrap the old pad in paper and put it in the trash. Never in the toilet.", zh:"用過的衛生棉用紙包起來丟垃圾桶，絕對不可以丟進馬桶。"},
+    {e:"🧼", en:"I wash my hands after.", zh:"換完要洗手。"},
+    {e:"🗣️", en:"If my tummy hurts or I feel worried, I tell Mom.", zh:"如果肚子痛或覺得擔心，就告訴媽媽。"}
+  ]},
+  {id:"space", cat:"feelings", e:"🫸", tEn:"Personal Space", tZh:"個人空間", steps:[
+    {e:"🫸", en:"Everyone has a personal space bubble, about one arm away.", zh:"每個人都有自己的空間泡泡，大約一隻手臂的距離。"},
+    {e:"🗣️", en:"Before I hug someone, I ask: \"Can I hug you?\"", zh:"抱別人之前要先問：「我可以抱你嗎？」"},
+    {e:"🙅", en:"If they say no, that is OK. I can wave or high-five instead.", zh:"如果對方說不要，沒關係，我可以揮揮手或擊掌。"},
+    {e:"💗", en:"Other people's bodies belong to them, just like my body belongs to me.", zh:"別人的身體是別人的，就像我的身體是我的一樣。"},
+    {e:"🤲", en:"Gentle hands. Kind words.", zh:"溫柔的手，友善的話。"}
+  ]},
+  {id:"angry", cat:"feelings", e:"😤", tEn:"When I Feel Angry", tZh:"生氣的時候", steps:[
+    {e:"🛑", en:"When I feel angry, I STOP. Hands to myself.", zh:"生氣的時候，先停下來，手放好。"},
+    {e:"😮‍💨", en:"I take three big breaths. In... and out.", zh:"深呼吸三次：吸氣……吐氣。"},
+    {e:"🔢", en:"I count: one, two, three... up to ten.", zh:"數數：1、2、3……數到 10。"},
+    {e:"🗣️", en:"I use my words: \"I am angry because...\"", zh:"用說的：「我生氣是因為……」"},
+    {e:"🤗", en:"I can ask for a hug, or take quiet time in my room.", zh:"我可以要一個抱抱，或去房間安靜一下。"},
+    {e:"😊", en:"The angry feeling gets smaller. I am OK.", zh:"生氣的感覺會慢慢變小，我沒事了。"}
+  ]},
+  {id:"street", cat:"safety", e:"🚦", tEn:"Crossing the Street", tZh:"過馬路", steps:[
+    {e:"🛑", en:"I STOP at the edge. I never run into the street.", zh:"在路邊停下來，絕對不衝出去。"},
+    {e:"🤝", en:"I hold a grown-up's hand.", zh:"牽好大人的手。"},
+    {e:"👀", en:"I look left, look right, and look left again.", zh:"看左邊、看右邊，再看一次左邊。"},
+    {e:"🚦", en:"I wait for the walk signal.", zh:"等行人綠燈亮。"},
+    {e:"🚶", en:"I walk, I don't run, and I stay in the crosswalk lines.", zh:"用走的、不用跑的，走在斑馬線裡面。"}
+  ]},
+  {id:"lost", cat:"safety", e:"🧭", tEn:"If I Get Lost", tZh:"走失了怎麼辦", steps:[
+    {e:"🛑", en:"If I can't see my family, I STOP where I am. I don't run around.", zh:"看不到家人的時候，站在原地不要動，不要跑來跑去。"},
+    {e:"👀", en:"I look for a helper: a police officer, or a worker with a name tag.", zh:"找可以幫忙的人：警察，或是有掛名牌的工作人員。"},
+    {e:"🗣️", en:"I say: \"I am lost. My name is... My mom's phone number is...\"", zh:"說：「我走失了，我的名字是⋯⋯我媽媽的電話是⋯⋯」"},
+    {e:"🙅", en:"I don't go anywhere with a stranger. I wait for Mom.", zh:"不跟不認識的人走，留在原地等媽媽。"},
+    {e:"📱", en:"I practice Mom's phone number so I remember it.", zh:"平常要練習背媽媽的電話號碼。"}
+  ]},
+  {id:"stranger", cat:"safety", e:"🙋", tEn:"People I Don't Know", tZh:"不認識的人", steps:[
+    {e:"🙂", en:"Some people are strangers. We don't know them.", zh:"有些人是陌生人，我們不認識他們。"},
+    {e:"🍬", en:"I don't take candy or toys from a stranger without asking Mom.", zh:"沒問過媽媽，不可以拿陌生人的糖果或玩具。"},
+    {e:"🚗", en:"I never go with someone I don't know. Never get in their car.", zh:"絕對不跟不認識的人走，也不上他們的車。"},
+    {e:"❓", en:"If I am not sure, I ask Mom or my teacher first.", zh:"不確定的時候，先問媽媽或老師。"},
+    {e:"📢", en:"If I feel scared, I say \"NO!\" in a big voice and find my family.", zh:"覺得害怕的時候，大聲說「不要！」然後去找家人。"}
+  ]},
+  {id:"table", cat:"home", e:"🍽️", tEn:"Setting the Table", tZh:"擺碗筷", steps:[
+    {e:"🍽️", en:"One plate or bowl for each person.", zh:"每個人一個盤子或碗。"},
+    {e:"🥄", en:"Chopsticks, forks, and spoons next to the plates.", zh:"筷子、叉子、湯匙放在旁邊。"},
+    {e:"🥛", en:"A cup for everyone.", zh:"每個人一個杯子。"},
+    {e:"📢", en:"I call everyone: \"Dinner time!\"", zh:"叫大家：「吃飯囉！」"},
+    {e:"🌟", en:"I am a great helper!", zh:"我是超棒的小幫手！"}
+  ]},
+  {id:"bed", cat:"home", e:"🛏️", tEn:"Making My Bed", tZh:"鋪床", steps:[
+    {e:"🛏️", en:"I pull the blanket up, nice and flat.", zh:"把棉被拉平拉好。"},
+    {e:"🪶", en:"The pillow goes at the top.", zh:"枕頭放在床頭。"},
+    {e:"🧸", en:"My stuffed animal sits on top.", zh:"娃娃放在上面。"},
+    {e:"🌟", en:"Ta-da! My bed looks great!", zh:"完成！我的床好整齊！"}
+  ]},
+  {id:"hello", cat:"social", e:"👋", tEn:"Saying Hello", tZh:"打招呼", steps:[
+    {e:"👀", en:"I look at the person.", zh:"看著對方。"},
+    {e:"😊", en:"I smile.", zh:"微笑。"},
+    {e:"👋", en:"I wave and say \"Hi!\"", zh:"揮揮手說「嗨！」"},
+    {e:"🗣️", en:"I can say their name too: \"Hi, Grandma!\"", zh:"也可以叫名字：「阿嬤好！」"},
+    {e:"🤗", en:"Hugs are for family. High-fives are for friends.", zh:"抱抱是給家人的，朋友可以擊掌。"}
+  ]},
+  {id:"turns", cat:"social", e:"⏳", tEn:"Taking Turns", tZh:"輪流和等待", steps:[
+    {e:"🧸", en:"When we play together, we take turns.", zh:"一起玩的時候要輪流。"},
+    {e:"⏳", en:"Waiting is OK. I can count while I wait.", zh:"等待沒關係，等的時候可以數數。"},
+    {e:"🗣️", en:"\"Your turn!\" ... \"My turn!\"", zh:"「換你了！」……「換我了！」"},
+    {e:"😊", en:"Taking turns makes playing fun for everyone.", zh:"輪流玩，大家都開心。"}
+  ]}
+];
 const COUNT_EMOJIS = ["🍎","⭐","🐱","🌸","🎈","🐟","🍪","🚗","🐥","🦋"];
 const STICKERS = ["🦄","🐬","🌈","🚀","🦋","🐼","🍩","🎠","🐢","🌺","🎸","🐧","🍉","⚡","🦖","🎨","🐳","🌟","🧁","🦩","🐨","🎪","🍭","🛼","🐙","🎈","🦜","⛄","🍕","👑"];
 const AVATARS = ["🦄","🐱","🐶","🌸","⚽","🚗","🦖","🎀","🐼","🌟","🚀","🦋","🐥","🍓"];
@@ -627,22 +851,25 @@ function loadProfile(pid){
 }
 
 /* ================= SPEECH ================= */
-let voice = null;
+let voice = null, zhVoice = null;
 function pickVoice(){
-  const vs = speechSynthesis.getVoices().filter(v=>v.lang.startsWith("en"));
+  const all = speechSynthesis.getVoices();
+  const vs = all.filter(v=>v.lang.startsWith("en"));
   voice = vs.find(v=>/natural|neural/i.test(v.name)&&v.lang==="en-US")
        || vs.find(v=>v.lang==="en-US") || vs[0] || null;
+  zhVoice = all.find(v=>v.lang==="zh-TW") || all.find(v=>v.lang.startsWith("zh")) || null;
 }
 if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text,cb){
+function sayIn(text,lc,cb,noCancel){
   if(!("speechSynthesis" in window)){ if(cb)cb(); return; }
-  speechSynthesis.cancel();
+  if(!noCancel) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  if(voice) u.voice = voice;
-  u.lang="en-US"; u.rate=parseFloat(settings&&settings.rate||"0.85"); u.pitch=1.05;
+  u.voice = lc.startsWith("zh") ? zhVoice : voice;
+  u.lang=lc; u.rate=parseFloat(settings&&settings.rate||"0.85"); u.pitch=1.05;
   if(cb) u.onend = cb;
   speechSynthesis.speak(u);
 }
+function say(text,cb){ sayIn(text,"en-US",cb); }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognizing = false;
 
@@ -687,6 +914,7 @@ function applyLang(){
   $("tipsBox").innerHTML = t("tips");
   $("whoTitle").textContent = t("who");
   $("startBtn").textContent = t("start");
+  $("lifeBtn").textContent = t("lifeBtn");
   $("stickersBtn").textContent = t("stickers");
   $("parentBtn").textContent = t("parentB");
   $("doneHomeBtn").textContent = t("doneHome");
@@ -1310,6 +1538,141 @@ function showStickers(){
   say("Look at your stickers!");
 }
 
+/* ================= LIFE SKILLS ================= */
+let lifeTopic=null, lifeIdx=0;
+function lifeDoneToday(id){
+  const entry=log.find(l=>l.date===todayStr());
+  return !!(entry && entry.items.some(i=>i.act==="life" && i.topic===id));
+}
+function lifeVisible(tp){
+  const ls=(settings&&settings.lifeShow)||{};
+  if(ls[tp.id]===false) return false;
+  if(tp.defOff && ls[tp.id]!==true) return false;
+  return true;
+}
+function showLife(){
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  clearTimeout(nextTimer); clearTimeout(spellHintTimer);
+  const grid=$("lifeGrid"); grid.innerHTML="";
+  LIFE_CATS.forEach(cat=>{
+    const topics=LIFE_TOPICS.filter(tp=>tp.cat===cat.id && lifeVisible(tp));
+    if(!topics.length) return;
+    const h=document.createElement("div");
+    h.style.width="100%"; h.style.textAlign="center";
+    h.innerHTML=`<span class="life-cat-header">${cat.e} ${lang==="zh"?cat.zh:lang==="en"?cat.en:cat.en+"　"+cat.zh}</span>`;
+    grid.appendChild(h);
+    topics.forEach(tp=>{
+      const c=document.createElement("button");
+      c.className="life-card";
+      c.innerHTML=`<div class="le">${tp.e}</div><div class="lt">${lang==="zh"?"":esc(tp.tEn)}</div><div class="lz">${lang==="en"?"":esc(tp.tZh)}</div><div class="ldone">${lifeDoneToday(tp.id)?t("lifeDoneTag"):""}</div>`;
+      c.onclick=()=>openLifeTopic(tp);
+      grid.appendChild(c);
+    });
+  });
+  $("lifeTitle").textContent=t("lifeTitle");
+  $("lifeSub").textContent=t("lifeSub");
+  show("scr-life");
+}
+function openLifeTopic(tp){
+  lifeTopic=tp; lifeIdx=0;
+  $("lifeTopicTitle").textContent = tp.e+" "+(lang==="zh"?tp.tZh:lang==="en"?tp.tEn:tp.tEn+"　"+tp.tZh);
+  const vids=gget("lifeVideos",{});
+  const url=vids[tp.id];
+  $("lifeVideoWrap").style.display="none"; $("lifeVideoWrap").innerHTML="";
+  if(url){ $("lifeVideoBtn").style.display="inline-block"; $("lifeVideoBtn").textContent=t("lifeWatch"); }
+  else $("lifeVideoBtn").style.display="none";
+  show("scr-lifeplay");
+  renderLifeStep();
+}
+function ytEmbed(url){
+  const m=String(url).match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/);
+  return m ? "https://www.youtube.com/embed/"+m[1] : url;
+}
+function toggleLifeVideo(){
+  const w=$("lifeVideoWrap");
+  if(w.style.display==="none"){
+    const url=gget("lifeVideos",{})[lifeTopic.id];
+    w.innerHTML=`<iframe src="${esc(ytEmbed(url))}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+    w.style.display="block";
+    $("lifeVideoBtn").textContent=t("lifeHide");
+    if("speechSynthesis" in window) speechSynthesis.cancel();
+  } else {
+    w.style.display="none"; w.innerHTML="";
+    $("lifeVideoBtn").textContent=t("lifeWatch");
+  }
+}
+function renderLifeStep(){
+  const done = lifeIdx>=lifeTopic.steps.length;
+  $("lifeDots").innerHTML = lifeTopic.steps.map((_,i)=>
+    `<div class="dot ${i<lifeIdx?"done":i===lifeIdx?"now":""}"></div>`).join("");
+  if(done){
+    $("lifeEmoji").textContent="🎉";
+    $("lifeEn").textContent="+3 ⭐ "+rand(PRAISE);
+    $("lifeZh").textContent = lang==="en" ? "" : "你做到了！";
+    $("lifePrevBtn").style.display="none";
+    $("lifeNextBtn").textContent="✓"; $("lifeNextBtn").onclick=()=>showLife();
+    finishLifeTopic();
+    return;
+  }
+  const st=lifeTopic.steps[lifeIdx];
+  $("lifeEmoji").textContent=st.e;
+  $("lifeEn").textContent = lang==="zh" ? "" : st.en;
+  $("lifeZh").textContent = lang==="en" ? "" : st.zh;
+  $("lifePrevBtn").style.display = lifeIdx===0 ? "none" : "flex";
+  $("lifeNextBtn").textContent="▶"; $("lifeNextBtn").onclick=()=>lifeStep(1);
+  lifeNarrate();
+}
+function lifeNarrate(){
+  if(lifeIdx>=lifeTopic.steps.length) return;
+  const st=lifeTopic.steps[lifeIdx];
+  if(lang==="zh" && zhVoice) sayIn(st.zh,"zh-TW");
+  else if(lang==="both" && zhVoice) sayIn(st.en,"en-US",()=>sayIn(st.zh,"zh-TW",null,true));
+  else sayIn(st.en,"en-US");
+}
+function lifeStep(d){
+  lifeIdx=Math.max(0,lifeIdx+d);
+  renderLifeStep();
+}
+function finishLifeTopic(){
+  stars+=3; sset("stars",stars);
+  const today=todayStr();
+  let entry = log.find(l=>l.date===today);
+  if(!entry){ entry={date:today,items:[],stars:0}; log.push(entry); }
+  entry.items.push({act:"life",kind:"life",topic:lifeTopic.id,label:"life "+lifeTopic.tEn,ok:true});
+  entry.stars+=3;
+  sset("log",log);
+  say("Great job "+P.name+"! "+rand(PRAISE));
+  confettiBurst();
+}
+function renderLifeShowGrid(){
+  const grid=$("lifeShowGrid"); if(!grid||!settings) return;
+  grid.innerHTML="";
+  LIFE_TOPICS.forEach(tp=>{
+    const lb=document.createElement("label");
+    lb.className="act-item";
+    const cb=document.createElement("input");
+    cb.type="checkbox"; cb.id="lifeshow_"+tp.id;
+    cb.checked = lifeVisible(tp);
+    lb.appendChild(cb);
+    lb.appendChild(document.createTextNode(tp.e+" "+(lang==="zh"?tp.tZh:lang==="en"?tp.tEn:tp.tEn+" "+tp.tZh)));
+    grid.appendChild(lb);
+  });
+}
+function renderLifeInputs(){
+  const box=$("lifeVideoInputs"); if(!box) return;
+  const vids=gget("lifeVideos",{});
+  box.innerHTML="";
+  LIFE_TOPICS.forEach(tp=>{
+    const label=document.createElement("label");
+    label.textContent=tp.e+" "+tp.tEn+"　"+tp.tZh;
+    const inp=document.createElement("input");
+    inp.type="text"; inp.id="lifeurl_"+tp.id;
+    inp.placeholder="https://www.youtube.com/watch?v=...";
+    inp.value=vids[tp.id]||"";
+    box.appendChild(label); box.appendChild(inp);
+  });
+}
+
 /* ================= PARENT AREA ================= */
 let holdTimer=null;
 const pb=$("parentBtn");
@@ -1387,6 +1750,8 @@ function openParentFields(){
   $("setRate").value=settings.rate;
   $("apiKeyInput").value = gget("apikey","");
   renderActGrid();
+  renderLifeShowGrid();
+  renderLifeInputs();
   renderWeak();
   renderCoach();
   renderLog();
@@ -1418,11 +1783,22 @@ function saveSettings(){
   const acts={};
   ACT_KEYS.forEach(k=>{ acts[k]=$("act_"+k).checked; });
   if(!Object.values(acts).some(Boolean)) acts.say=acts.find=true;
+  const lifeShow={};
+  LIFE_TOPICS.forEach(tp=>{
+    const el=$("lifeshow_"+tp.id);
+    if(el) lifeShow[tp.id]=el.checked;
+  });
   settings={grade:$("setGrade").value,length:$("setLength").value,
-            reminder:$("setReminder").value,rate:$("setRate").value,acts:acts};
+            reminder:$("setReminder").value,rate:$("setRate").value,acts:acts,lifeShow:lifeShow};
   sset("settings",settings);
   lang=$("setLang").value; gset("lang",lang);
   gset("apikey", $("apiKeyInput").value.trim());
+  const vids={};
+  LIFE_TOPICS.forEach(tp=>{
+    const el=$("lifeurl_"+tp.id);
+    if(el && el.value.trim()) vids[tp.id]=el.value.trim();
+  });
+  gset("lifeVideos",vids);
   applyLang(); goHomeTexts();
   renderProfileMgr();
   $("settingsFor").textContent = t("pSettingsFor")+P.avatar+" "+P.name+t("pSettingsHint");
@@ -1468,7 +1844,7 @@ function exportLog(){
 /* ================= BACKUP / SYNC ================= */
 const PROFILE_KEYS=["stars","log","stats","coach","customWords","settings"];
 function exportBackup(){
-  const data={app:"kids-english-practice",version:4,exported:todayStr(),lang,profiles:[]};
+  const data={app:"kids-english-practice",version:5,exported:todayStr(),lang,lifeVideos:gget("lifeVideos",{}),profiles:[]};
   profiles.forEach(pr=>{
     const d={profile:pr};
     PROFILE_KEYS.forEach(k=>{ d[k]=pGet(pr.id,k,null); });
@@ -1519,6 +1895,7 @@ $("importFile").addEventListener("change",e=>{
         PROFILE_KEYS.forEach(k=>{ if(d[k]!==null&&d[k]!==undefined) pSet(d.profile.id,k,d[k]); });
       });
       if(data.lang){ lang=data.lang; gset("lang",lang); }
+      if(data.lifeVideos) gset("lifeVideos",data.lifeVideos);
       loadProfile(profiles[0].id);
       applyLang(); goHomeTexts();
       renderProfileMgr(); openParentFields();
